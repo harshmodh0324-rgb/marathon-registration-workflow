@@ -169,8 +169,8 @@
     },
     {
       "parameters": {
-        "operation": "removeItemsSeenInPreviousExecutions",
-        "dedupeValue": "={{ $json.Email }}",
+        "compare": "selectedFields",
+        "fieldsToCompare": "Email",
         "options": {}
       },
       "type": "n8n-nodes-base.removeDuplicates",
@@ -294,7 +294,7 @@
           "cachedResultName": "MARATHON_regisstration_template",
           "cachedResultUrl": "https://docs.google.com/document/d/1PtxDK_vZVa2F0TAq_lkToV3NR1xI-_Iyg8SnI8mDW3M/edit?usp=drivesdk"
         },
-        "name": "=Pass_{{ $json.Name }}",
+        "name": "={{ $json.Name }}",
         "options": {}
       },
       "type": "n8n-nodes-base.googleDrive",
@@ -315,14 +315,14 @@
     {
       "parameters": {
         "operation": "update",
-        "documentURL": "1PtxDK_vZVa2F0TAq_lkToV3NR1xI-_Iyg8SnI8mDW3M",
+        "documentURL": "={{ $json.id }}",
         "simple": "={{ $json.id }}",
         "actionsUi": {
           "actionFields": [
             {
               "action": "replaceAll",
               "text": "{{Name}}",
-              "replaceText": "={{ $json.name }}"
+              "replaceText": "={{ $('Edit Fields').item.json.Name }}"
             },
             {
               "action": "replaceAll",
@@ -539,7 +539,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "e3930775-8c60-4f03-a62e-eeb6780efaa1",
+  "versionId": "2405cf9b-eeb8-424c-8aa4-9440e5885403",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "16c0994be287aea71be911447f8c32bf1502fb1f817f9328dcb2ed8b8088c88f"

@@ -4,20 +4,20 @@ This guide describes the n8n export in [`marathon registration workflow.json`](<
 
 ## What it is for
 
-The workflow is designed to process new marathon registration rows from Google Sheets, skip previously seen email addresses, create a registration document from a Google Docs template, convert a document to PDF, and email the registrant a welcome message. A 10-second wait node returns processing to the loop.
+The workflow is designed to process new marathon registration rows from Google Sheets, remove duplicate email values within the incoming items, create a registration document from a Google Docs template, convert a document to PDF, and email the registrant a welcome message. A 10-second wait node returns processing to the loop.
 
 The Gemini prompt is fixed and asks for one casual, friendly Beyond Campus welcome message. It does not include the registrant's name or other row values, so the generated message is generic rather than personalized.
 
 ## Observed flow
 
 1. **Google Sheets Trigger** polls every minute for added rows in the configured `Form responses 1` tab.
-2. **Remove Duplicates** checks the `Email` value against items seen in previous executions.
+2. **Remove Duplicates** compares the `Email` field among the items it receives. The current export uses selected-field comparison; it does not configure the previous-executions deduplication mode.
 3. **Filter** passes rows where `Email` is nonempty and contains `@`. This is a basic check, not full email validation.
 4. **Loop Over Items** sends qualifying items through the processing path one at a time.
 5. **Message a model** requests a single welcome message from Google Gemini using a static prompt.
 6. **Edit Fields** carries the generated text and registration fields forward: name, email, age, gender, phone, emergency contact, blood group, health issue, T-shirt size, race category and cost, and declaration.
-7. **Copy file** copies the configured Google Drive registration template and names the copy `Pass_<Name>`.
-8. **Update a document** is configured to replace template placeholders for name, age, race category and cost, T-shirt size, phone, blood group, emergency contact, and email.
+7. **Copy file** copies the configured Google Drive registration template and names the copy using the registrant's `Name` value.
+8. **Update a document** uses the copied file's ID as its document URL and is configured to replace template placeholders for name, age, race category and cost, T-shirt size, phone, blood group, emergency contact, and email.
 9. **Download file** requests a PDF conversion using a `documentId` from the preceding node.
 10. **Send a message** emails the address from the loop item with the subject `welcome to Beyond Campus` and the generated welcome text. An attachment entry exists, but its binary property is blank in this export.
 11. **Wait** pauses for 10 seconds before returning to the loop.
@@ -28,10 +28,10 @@ Although Edit Fields carries gender, health issue, and the declaration, no downs
 
 The exported workflow is a starting point, not a verified ready-to-run automation:
 
-- **Document target:** Copy file creates a participant-named copy, but Update a document has a fixed `documentURL` value identifying the configured template. Do not assume the copy is what gets updated. In n8n, configure and verify the update node to target the newly copied document for each item; otherwise the template itself could be changed.
-- **Name replacement:** The name replacement reads `$json.name` after the Drive copy node. Verify that this value is the participant's name, not the copied file's title. If needed, reference the registrant's Name field explicitly.
+- **Document target:** The current export sets Update a document's `documentURL` and `simple` values from `$json.id` after Copy file. Verify in a test execution that this is the copied document's ID and that the source template remains unchanged.
+- **Name replacement:** Copy file names the copy from the registrant's `Name`, and the name placeholder is populated from the Edit Fields node's `Name` value. Verify both on a test registration.
 - **PDF attachment:** Download file requests PDF conversion, but Send a message has an empty attachment binary-property entry. Configure it to match the actual binary property produced by the download node, and test that the recipient receives the intended PDF.
-- **Deduplication:** The node is configured to remove email values seen in previous executions. Confirm its behavior and state retention in your n8n version, especially before resetting or replaying executions.
+- **Deduplication:** The current node compares the selected `Email` field among incoming items; do not rely on it to suppress the same address across separate trigger executions. If cross-execution suppression is needed, configure and test a persistent deduplication strategy.
 - **Email check:** A nonempty string containing `@` can still be an invalid or mistyped address. Validate registrations upstream if stronger validation is required.
 - **Phone values:** Phone number and emergency contact are configured as numbers in Edit Fields. Verify they retain leading zeroes; store them as text if the source sheet or node conversion changes them.
 - **Export status:** The JSON says `active: true`. Check the imported workflow's status in your n8n instance and leave it inactive until credentials, document targeting, and email attachment behavior have been verified.
@@ -53,7 +53,7 @@ The export contains account-specific Google resource identifiers/URLs and n8n cr
 
 1. In n8n, import `marathon registration workflow.json` as a new workflow. Do not overwrite another workflow with the same name.
 2. Assign your own Google Sheets, Drive, Docs, Gmail, and Gemini credentials to the corresponding nodes. Re-select the intended sheet, tab, and template document.
-3. Resolve the document-target and name-value checks above. Confirm the Docs node edits the newly copied document, not the shared template.
+3. Confirm the Docs node receives the copied file's ID and edits the newly copied document, not the shared template; verify the participant name in the copied filename and document.
 4. Configure the Gmail attachment binary property to match the PDF output. Confirm the recipient expression uses the expected `Email` value.
 5. Keep the workflow inactive. Use a test sheet row with a mailbox you control and a disposable copy of the template. Confirm there is one output email, the attached file is the expected PDF, placeholders are correct, and the source template remains unchanged.
 6. Test blank, malformed, and duplicate email rows, and confirm the behavior of the loop and deduplication node. Review execution data and remove test data according to your retention requirements.
@@ -67,17 +67,17 @@ The current welcome prompt is generic. The document placeholders include contact
 
 ## Use cases and limitations
 
-**Potential use cases:** automate first-pass registration acknowledgments, produce a participant-specific document from a controlled template, and avoid reprocessing the same email address across executions.
+**Potential use cases:** automate first-pass registration acknowledgments, produce a participant-specific document from a controlled template, and remove duplicate email entries within one incoming set of items.
 
-**Limitations:** the export does not demonstrate a successful end-to-end run; Gemini output quality is not guaranteed; the email filter is not comprehensive validation; deduplication by email may treat different registrations from the same address as duplicates; several captured fields are not visibly inserted into the document; and document-copy, update, and attachment wiring require verification as described above. This workflow does not visibly perform payment verification, medical clearance, race eligibility checks, or consent validation.
+**Limitations:** the export does not demonstrate a successful end-to-end run; Gemini output quality is not guaranteed; the email filter is not comprehensive validation; deduplication compares email values among current input items and does not provide cross-execution suppression; several captured fields are not visibly inserted into the document; and document-copy, update, and attachment wiring should be verified as described above. This workflow does not visibly perform payment verification, medical clearance, race eligibility checks, or consent validation.
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
 | No rows are processed | Confirm the Sheets credential can read the selected spreadsheet and tab, the trigger is active, and new rows use the expected `Email` column. |
-| A row is skipped | Check whether its email was seen by Remove Duplicates in a previous execution or whether it failed the nonempty/contains-`@` filter. |
-| The template changes or the pass is wrong | Inspect the Update a document target and its input item; it must target the copied document, not the fixed template. |
+| A row is skipped | Check whether its email duplicates another item in the incoming set or whether it failed the nonempty/contains-`@` filter. |
+| The template changes or the pass is wrong | Inspect the ID output from Copy file and confirm Update a document receives that copied document ID, not the source template ID. |
 | The PDF is missing from email | Inspect Download file's binary output and set the Gmail attachment binary property to that exact property name. |
 | The greeting is generic | That is expected: the Gemini prompt is static and does not include registrant fields. |
 | A credential or permission error occurs | Reauthorize the appropriate credential and verify that its Google account has access to the selected sheet, document, Drive location, and Gmail sender. |
