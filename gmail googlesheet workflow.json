@@ -1,0 +1,180 @@
+{
+  "name": "1st one",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.6-flash",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.6 Flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "write a welcome message for my customer who has came to my community named 'BEYOND CAMPUS ' with good warm gesture and Casual & Friendly and i dont want any multiple option just write a single message without any other things just directly write the message"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -176,
+        -112
+      ],
+      "id": "30c42ca6-c8fc-4389-9d68-099703a1f575",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "BxZgA8LnZ5Jl3T1G",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "02594cb8-da4c-4e5b-9306-715ebbff6f13",
+              "name": "content.parts[0].text",
+              "value": "={{ $json.content.parts[0].text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        176,
+        -48
+      ],
+      "id": "3ad76129-de76-47ef-a4f3-df35e0e0b3fe",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json['enter your gmail'] }}",
+        "subject": "welcome to Beyond Campus",
+        "emailType": "text",
+        "message": "= {{ $json.content.parts[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        352,
+        -240
+      ],
+      "id": "e376c640-8fe5-43bc-bc59-28c983ab5f35",
+      "name": "Send a message",
+      "webhookId": "9d55a65a-90d8-4487-a7ee-321374d6adab",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3wfOP07u3cama6Ww",
+          "name": "Gmail account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1umKGGpyYecIwyQ0JH0NNR0VKWnVvc6KY_zFLY-rC7YA/edit?usp=sharing",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1288744308,
+          "mode": "list",
+          "cachedResultName": "Form responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1umKGGpyYecIwyQ0JH0NNR0VKWnVvc6KY_zFLY-rC7YA/edit#gid=1288744308"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        -192
+      ],
+      "id": "8119a1b9-8ac2-4477-9762-e96fbb3fa8ca",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "w4I9jy8qHyNQ69Vd",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e040d951-4cf4-415a-9fab-8846b0fc9e2d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "16c0994be287aea71be911447f8c32bf1502fb1f817f9328dcb2ed8b8088c88f"
+  },
+  "nodeGroups": [],
+  "id": "A4Cli9M2bdE6BN7k",
+  "tags": []
+}
